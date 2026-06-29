@@ -1,0 +1,65 @@
+<!--
+  Clean inline-SVG reference for human-doc diagrams.
+  Demonstrates the three routing patterns that keep diagrams tidy:
+    1. ORTHOGONAL request chain  — vertical column, straight drops.
+    2. COMB for one-to-many      — single feeder -> vertical bus -> short stubs (NOT a diagonal fan).
+    3. NO-LINE band              — cross-cutting services grouped, no connectors.
+  Routing rules (see SKILL.md "Connector routing"):
+    - paths are H/V segments only ("M x1 y1 L x1 y2 L x2 y2"), never diagonal
+    - no segment passes through a node it doesn't terminate at
+    - connect at edge midpoints; align nodes on shared centre lines
+    - one <marker> per arrow colour, reused
+  Drop the <svg> into a page that already has the wiki.css (svg.pipeline is styled there).
+-->
+<svg class="pipeline" role="img"
+     aria-label="Example: a client calls a service through a gateway; the service reads/writes three stores via a comb connector; platform services are a no-line band"
+     viewBox="0 0 720 380" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1a4d80"/>
+    </marker>
+    <style>
+      .box  { fill: #fff;     stroke: #1a4d80; stroke-width: 1.4; }
+      .boxd { fill: #e8eef5;  stroke: #1a4d80; stroke-width: 1.4; }
+      .band { fill: #f5f5f2;  stroke: #d8d8d4; stroke-width: 1; }
+      .amb  { fill: #fff;     stroke: #5a5a5a; stroke-width: 1.2; }
+      .t    { font: 600 12px sans-serif; fill: #1a1a1a; }
+      .ts   { font: 10px sans-serif; fill: #5a5a5a; }
+      .lab  { font: 700 10px sans-serif; fill: #5a5a5a; letter-spacing: 0.04em; }
+      .e    { stroke: #1a4d80; stroke-width: 1.5; fill: none; marker-end: url(#ar); }
+      .bus  { stroke: #1a4d80; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+
+  <!-- (3) NO-LINE band: cross-cutting services, no connectors drawn -->
+  <rect class="band" x="300" y="20" width="400" height="48" rx="6"/>
+  <text class="lab" x="312" y="15">PLATFORM &amp; CROSS-CUTTING (no lines)</text>
+  <rect class="amb" x="312" y="30" width="120" height="30" rx="5"/><text class="ts" x="372" y="49" text-anchor="middle">Identity</text>
+  <rect class="amb" x="444" y="30" width="120" height="30" rx="5"/><text class="ts" x="504" y="49" text-anchor="middle">Registry</text>
+  <rect class="amb" x="576" y="30" width="112" height="30" rx="5"/><text class="ts" x="632" y="49" text-anchor="middle">Monitoring</text>
+
+  <!-- (1) ORTHOGONAL request chain: one column, shared centre x=110 -->
+  <rect class="box"  x="40" y="90"  width="140" height="40" rx="8"/><text class="t" x="110" y="114" text-anchor="middle">Client</text>
+  <rect class="box"  x="40" y="160" width="140" height="40" rx="8"/><text class="t" x="110" y="184" text-anchor="middle">Gateway</text>
+  <rect class="boxd" x="40" y="230" width="140" height="48" rx="8"/><text class="t" x="110" y="258" text-anchor="middle">Service</text>
+
+  <!-- (2) COMB targets: a stack on the right, shared left edge x=420 -->
+  <text class="lab" x="420" y="112">STORES</text>
+  <rect class="box" x="420" y="118" width="260" height="38" rx="6"/><text class="t" x="550" y="141" text-anchor="middle">Store A</text>
+  <rect class="box" x="420" y="170" width="260" height="38" rx="6"/><text class="t" x="550" y="193" text-anchor="middle">Store B</text>
+  <rect class="box" x="420" y="222" width="260" height="38" rx="6"/><text class="t" x="550" y="245" text-anchor="middle">Store C</text>
+
+  <!-- chain connectors: straight vertical drops, top-centre to bottom-centre -->
+  <path class="e" d="M110 130 L110 160"/>
+  <path class="e" d="M110 200 L110 230"/>
+
+  <!-- comb: ONE feeder from the service up into a gutter, across to the bus; bus + short stubs -->
+  <path class="bus" d="M180 254 L300 254 L300 137 L388 137"/>  <!-- feeder leaves Service right-edge midpoint (y=254), routed through the x=300 gutter -->
+  <path class="bus" d="M388 137 L388 241"/>                    <!-- vertical bus -->
+  <path class="e"   d="M388 137 L420 137"/>                    <!-- stub -> Store A -->
+  <path class="e"   d="M388 189 L420 189"/>                    <!-- stub -> Store B -->
+  <path class="e"   d="M388 241 L420 241"/>                    <!-- stub -> Store C -->
+
+  <text class="ts" x="110" y="320" text-anchor="middle">orthogonal chain</text>
+  <text class="ts" x="430" y="320" text-anchor="middle">comb: 1 feeder + bus + stubs, no diagonal fan</text>
+</svg>

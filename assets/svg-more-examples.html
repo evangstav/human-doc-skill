@@ -1,0 +1,97 @@
+<!--
+  More clean inline-SVG references for human-doc diagrams.
+  Companion to svg-snippet.html (vertical chain + comb). Same palette, same routing rules.
+  Validate any diagram with:  python3 scripts/check-svg.py yourdoc.html
+
+  EXAMPLE A — LEFT-TO-RIGHT PIPELINE
+    Horizontal flow on a shared centre line (y=92); straight horizontal arrows
+    between stages; one orthogonal drop to a side sink. No diagonals.
+  EXAMPLE B — LAYERED TIERS + COMB + NO-LINE BAND
+    Vertical tier chain (Web -> API), a comb from API down to three stores via a
+    single feeder + horizontal bus + stubs, and a no-line platform band.
+-->
+
+<!-- ============ EXAMPLE A: left-to-right pipeline ============ -->
+<svg class="pipeline" role="img"
+     aria-label="A four-stage left-to-right pipeline; stage 3 also drops failures into a dead-letter sink"
+     viewBox="0 0 720 210" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1a4d80"/>
+    </marker>
+    <style>
+      .box { fill:#fff; stroke:#1a4d80; stroke-width:1.4; }
+      .sink{ fill:#e8eef5; stroke:#1a4d80; stroke-width:1.4; }
+      .t   { font:600 12px sans-serif; fill:#1a1a1a; }
+      .ts  { font:10px sans-serif; fill:#5a5a5a; }
+      .e   { stroke:#1a4d80; stroke-width:1.5; fill:none; marker-end:url(#arA); }
+    </style>
+  </defs>
+
+  <!-- four stages, shared centre y=92, each 130 wide, 44 tall -->
+  <rect class="box" x="20"  y="70" width="130" height="44" rx="8"/><text class="t" x="85"  y="96" text-anchor="middle">Ingest</text>
+  <rect class="box" x="190" y="70" width="130" height="44" rx="8"/><text class="t" x="255" y="96" text-anchor="middle">Validate</text>
+  <rect class="box" x="360" y="70" width="130" height="44" rx="8"/><text class="t" x="425" y="96" text-anchor="middle">Transform</text>
+  <rect class="box" x="530" y="70" width="130" height="44" rx="8"/><text class="t" x="595" y="96" text-anchor="middle">Publish</text>
+
+  <!-- dead-letter sink below Transform -->
+  <rect class="sink" x="360" y="158" width="130" height="40" rx="8"/><text class="t" x="425" y="183" text-anchor="middle">Dead-letter</text>
+
+  <!-- straight horizontal arrows, right-centre -> left-centre -->
+  <path class="e" d="M150 92 L190 92"/>
+  <path class="e" d="M320 92 L360 92"/>
+  <path class="e" d="M490 92 L530 92"/>
+  <!-- orthogonal drop from Transform bottom-centre into the sink -->
+  <path class="e" d="M425 114 L425 158"/>
+
+  <text class="ts" x="360" y="20" text-anchor="middle">left-to-right pipeline: one centre line, straight horizontal hops, one vertical drop</text>
+</svg>
+
+<!-- ============ EXAMPLE B: layered tiers + comb + no-line band ============ -->
+<svg class="pipeline" role="img"
+     aria-label="Web tier calls API tier; the API reads and writes three stores via a comb connector; platform services are a no-line band"
+     viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1a4d80"/>
+    </marker>
+    <style>
+      .box { fill:#fff; stroke:#1a4d80; stroke-width:1.4; }
+      .boxd{ fill:#e8eef5; stroke:#1a4d80; stroke-width:1.4; }
+      .band{ fill:#f5f5f2; stroke:#d8d8d4; stroke-width:1; }
+      .amb { fill:#fff; stroke:#5a5a5a; stroke-width:1.2; }
+      .t   { font:600 12px sans-serif; fill:#1a1a1a; }
+      .ts  { font:10px sans-serif; fill:#5a5a5a; }
+      .lab { font:700 10px sans-serif; fill:#5a5a5a; letter-spacing:0.04em; }
+      .e   { stroke:#1a4d80; stroke-width:1.5; fill:none; marker-end:url(#arB); }
+      .bus { stroke:#1a4d80; stroke-width:1.5; fill:none; }
+    </style>
+  </defs>
+
+  <!-- no-line platform band on the API tier, no connectors drawn -->
+  <rect class="band" x="300" y="120" width="390" height="48" rx="6"/>
+  <text class="lab" x="312" y="115">PLATFORM &amp; CROSS-CUTTING (no lines)</text>
+  <rect class="amb" x="312" y="128" width="118" height="32" rx="5"/><text class="ts" x="371" y="148" text-anchor="middle">Identity</text>
+  <rect class="amb" x="442" y="128" width="118" height="32" rx="5"/><text class="ts" x="501" y="148" text-anchor="middle">Secrets</text>
+  <rect class="amb" x="572" y="128" width="110" height="32" rx="5"/><text class="ts" x="627" y="148" text-anchor="middle">Telemetry</text>
+
+  <!-- vertical tier chain, shared centre x=150 -->
+  <rect class="box"  x="60" y="40"  width="180" height="40" rx="8"/><text class="t" x="150" y="64"  text-anchor="middle">Web tier</text>
+  <rect class="boxd" x="60" y="120" width="180" height="48" rx="8"/><text class="t" x="150" y="148" text-anchor="middle">API tier</text>
+  <path class="e" d="M150 80 L150 120"/>
+
+  <!-- three stores along the bottom -->
+  <text class="lab" x="60" y="272">STORES</text>
+  <rect class="box" x="60"  y="280" width="140" height="40" rx="6"/><text class="t" x="130" y="305" text-anchor="middle">Store A</text>
+  <rect class="box" x="290" y="280" width="140" height="40" rx="6"/><text class="t" x="360" y="305" text-anchor="middle">Store B</text>
+  <rect class="box" x="520" y="280" width="140" height="40" rx="6"/><text class="t" x="590" y="305" text-anchor="middle">Store C</text>
+
+  <!-- comb: one feeder from API bottom-centre to a horizontal bus, then stubs down -->
+  <path class="bus" d="M150 168 L150 240"/>           <!-- feeder -->
+  <path class="bus" d="M130 240 L590 240"/>           <!-- horizontal bus -->
+  <path class="e"   d="M130 240 L130 280"/>           <!-- stub -> Store A -->
+  <path class="e"   d="M360 240 L360 280"/>           <!-- stub -> Store B -->
+  <path class="e"   d="M590 240 L590 280"/>           <!-- stub -> Store C -->
+
+  <text class="ts" x="360" y="345" text-anchor="middle">layered tiers: vertical chain, one comb to the stores, platform services in a no-line band</text>
+</svg>
