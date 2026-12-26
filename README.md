@@ -1,55 +1,95 @@
 # human-doc
 
-An [Agent Skill](https://agentskills.io) that gives coding agents a consistent, low-noise HTML style for **human-facing documents** — briefs, architecture reviews, gap analyses, comparisons, ADR-style write-ups, pre/post-meeting reads, and stakeholder memos.
+human-doc is an [Agent Skill](https://agentskills.io) for people who ask coding agents to write HTML documents (briefs, architecture reviews, comparisons) and want them to share one plain layout with readable diagrams.
 
-Output is a **single self-contained HTML file**: all CSS inlined, no JavaScript, no external assets. It renders identically over `file://`, in email previewers, and pasted into Slack.
+It contains written instructions for the agent, an HTML template, a stylesheet, and a Python script that checks the connector lines in SVG diagrams. Each document is a single HTML file with its CSS inlined, no JavaScript and no external assets.
 
-## What it enforces
+## Example
 
-- A refined "wiki" CSS (one canonical stylesheet, no per-doc drift)
-- `h1` + subtitle + meta bar + TOC + anchored `h2` + footnotes structure
-- Tables over bullet lists for anything with 3+ fields
-- **Inline SVG diagrams** with strict connector-routing rules: orthogonal-only paths, no line-through-node, comb-not-fan for one-to-many, and a no-line band for cross-cutting services
+![An example document with a heading, an information bar, a four-step diagram and a table of rules](examples/validator-brief.png)
 
-## Diagram validator
+This is a browser screenshot of [`examples/validator-brief.html`](examples/validator-brief.html), a short document built from the template.
 
-`scripts/check-svg.py` parses every connector path in a document's SVGs and flags the three things that make diagrams look messy:
+The second file, [`examples/broken-diagram.html`](examples/broken-diagram.html), has a line drawn through a box on purpose. The checker reports it and exits with code 1:
 
-```bash
-python3 scripts/check-svg.py yourdoc.html
+```console
+$ python3 scripts/check-svg.py examples/broken-diagram.html
+ERROR svg#1 path#1: segment (140,50)->(380,50) passes THROUGH node rect (200,30,120,40) it doesn't connect to.
+
+1 error(s), 0 warning(s) across 1 svg(s).
 ```
-
-- **diagonal** segments (any path segment not sharing an x or y with the previous point)
-- segments that pass **through a node** they don't connect to
-- **fan** smells (4+ connectors on one node → use a comb)
-
-Exit code is non-zero on any error, so it gates cleanly in CI or a hook.
-
-### Optional auto-validation hook
-
-`scripts/hook-check-svg.sh` is a `PostToolUse` wrapper that runs the validator automatically whenever an agent writes a human-doc HTML file, and blocks with the report on failure. See the "Optional: auto-validation hook" section in `SKILL.md` for the settings snippet. Requires `jq` and `python3`.
 
 ## Install
 
-Drop the `human-doc/` directory into your agent's skills folder (e.g. `~/.claude/skills/human-doc/` for Claude Code, or `~/.agents/skills/` as a cross-runtime alias). The skill activates when you ask for a brief, architecture review, gap analysis, comparison doc, or any shareable HTML document.
+Clone the repository into your agent's skills folder. The folder must be called `human-doc`, to match the name in `SKILL.md`. For Claude Code:
 
-## Layout
-
-```
-human-doc/
-├── SKILL.md                      # the skill: rules, structure, diagram conventions
-├── assets/
-│   ├── template.html             # copy-and-fill starter with the full inlined CSS
-│   ├── wiki.css                  # canonical stylesheet (single source of truth)
-│   ├── svg-snippet.html          # vertical chain + comb + no-line band example
-│   └── svg-more-examples.html    # left-to-right pipeline + layered-tier examples
-├── scripts/
-│   ├── check-svg.py              # diagram routing validator
-│   └── hook-check-svg.sh         # optional PostToolUse hook wrapper
-└── references/
-    └── checklist.md              # pre-merge checklist
+```bash
+git clone https://github.com/evangstav/human-doc-skill.git ~/.claude/skills/human-doc
 ```
 
-## License
+For other agents that support Agent Skills, use the folder they read skills from.
 
-MIT — see [LICENSE](LICENSE).
+The checker needs Python 3 and nothing else. The optional hook also needs `bash` and `jq`.
+
+## Usage
+
+Ask the agent for a document, for example "write a gap analysis for the team" or "create an architecture review". The description in `SKILL.md` tells the agent when to use the skill.
+
+You can also run the checker yourself, from the repository folder:
+
+```bash
+python3 scripts/check-svg.py examples/validator-brief.html                # every diagram in the file
+python3 scripts/check-svg.py assets/svg-more-examples.html --svg 2        # only the second diagram
+```
+
+### Optional hook
+
+`scripts/hook-check-svg.sh` is a Claude Code `PostToolUse` hook. When the agent writes a document in this style, the hook runs the checker and sends any errors back to the agent. The settings are in the "Optional: auto-validation hook" section of [`SKILL.md`](SKILL.md).
+
+## How it works
+
+`SKILL.md` tells the agent to copy the template, keep the stylesheet unchanged, use tables for structured data, and draw diagrams as inline SVG with horizontal and vertical connectors only.
+
+The checker reads the `<rect>` boxes and `<path>` connectors in each inline SVG and reports:
+
+| Finding | Level |
+|---|---|
+| A diagonal or curved connector | error |
+| A line that passes through a box it does not connect to | error |
+| Four or more connector ends on one box | warning |
+
+Errors give exit code 1. Warnings alone give exit code 0. Boxes that act as containers, such as a network boundary, can be crossed if they are marked with `data-container="1"` or a class or id such as `boundary`.
+
+```
+SKILL.md                      instructions for the agent
+assets/template.html          starting document with the CSS inlined
+assets/wiki.css               the stylesheet
+assets/svg-snippet.html       diagram: vertical chain, comb, band without lines
+assets/svg-more-examples.html diagrams: left-to-right pipeline, layered tiers
+references/checklist.md       review checklist for a finished document
+scripts/check-svg.py          diagram checker
+scripts/hook-check-svg.sh     optional Claude Code hook
+examples/                     a finished document and a broken diagram
+tests/                        tests for the checker and the hook
+```
+
+## Limitations
+
+- Only the connector lines are checked by a script. The other style rules are instructions, and an agent may not follow them.
+- The checker reads tags with regular expressions, not an XML parser. It expects double-quoted attributes and explicit `x`, `y`, `width` and `height` on each `<rect>`.
+- It ignores `<line>`, `<polyline>`, `<circle>` and `transform`, so a diagram that uses them can pass without being checked.
+- It expects one continuous line per `<path>`. A second `M` command in the same path can be reported as a diagonal.
+- It does not check whether labels fit in their boxes.
+- Some email clients and chat tools do not display HTML and CSS fully. Send the document as a file to open in a browser.
+
+## Tests
+
+The tests use only the Python standard library. The hook tests are skipped if `jq` or `bash` is missing.
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
