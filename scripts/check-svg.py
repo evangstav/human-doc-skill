@@ -23,11 +23,13 @@ Conventions the checker relies on (keep your SVG to them):
     You can also add data-container="1" to any rect to exclude it.
   - Paths inside <defs>/<marker> (e.g. arrowheads) are ignored automatically.
 
-Exit code: 0 = clean, 1 = one or more ERRORs (warnings alone still exit 0).
+Exit code: 0 = clean, 1 = one or more ERRORs (warnings alone still exit 0),
+2 = no file given or --svg out of range.
 """
 import re
 import sys
 
+CURVE_ARGS = {"C": 6, "S": 4, "Q": 4, "T": 2, "A": 7}   # numbers per curve command
 TOL = 0.6            # px slack for "shares an x/y" and "endpoint on rect edge"
 INTERIOR = 2.0       # shrink rects by this much before the crossing test
 CONTAINER_WORDS = ("band", "container", "boundary", "vnet", "zone",
@@ -35,7 +37,8 @@ CONTAINER_WORDS = ("band", "container", "boundary", "vnet", "zone",
 
 
 def attr(tag, name):
-    m = re.search(r'\b%s\s*=\s*"([^"]*)"' % re.escape(name), tag)
+    # The lookbehind stops "width" from matching inside "stroke-width".
+    m = re.search(r'(?<![\w-])%s\s*=\s*"([^"]*)"' % re.escape(name), tag)
     return m.group(1) if m else ""
 
 
@@ -72,14 +75,15 @@ def parse_paths(svg):
 
 
 def parse_d(d):
-    """Parse an absolute M/L/H/V/Z path into a point list. Returns (points, has_curve)."""
+    """Parse a path into a point list; curves contribute only their end point.
+    Returns (points, has_curve)."""
     has_curve = bool(re.search(r"[csqtaCSQTA]", d))  # any curve command
-    toks = re.findall(r"[MLHVZmlhvz]|-?\d*\.?\d+(?:e-?\d+)?", d)
+    toks = re.findall(r"[MLHVZCSQTAmlhvzcsqta]|-?\d*\.?\d+(?:e-?\d+)?", d)
     pts, cx, cy, start, cmd = [], 0.0, 0.0, None, None
     j = 0
     while j < len(toks):
         t = toks[j]
-        if t in "MLHVZmlhvz":
+        if t in "MLHVZCSQTAmlhvzcsqta":
             cmd = t
             j += 1
             if cmd in "Zz" and start is not None:
@@ -107,6 +111,15 @@ def parse_d(d):
             if rel:
                 y += cy
             cy = y
+        elif c in CURVE_ARGS:
+            n = CURVE_ARGS[c]
+            args = toks[j:j + n]; j += n
+            if len(args) < n:                      # malformed; already an error
+                break
+            x = float(args[-2]); y = float(args[-1])
+            if rel:
+                x += cx; y += cy
+            cx, cy = x, y
         else:
             j += 1
             continue
@@ -198,6 +211,9 @@ def main(argv):
     if not svgs:
         print("no <svg> found in %s" % path)
         return 0
+    if only is not None and not 1 <= only <= len(svgs):
+        print("--svg %d is out of range: %s has %d <svg> element(s)" % (only, path, len(svgs)))
+        return 2
     all_err, all_warn = [], []
     for i, svg in enumerate(svgs, 1):
         if only and i != only:

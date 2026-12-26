@@ -4,7 +4,8 @@
 # Reads the hook JSON on stdin. If the file just written is a human-doc HTML
 # document that contains an inline SVG, it runs check-svg.py against it. On
 # failure it emits a PostToolUse "block" decision so the diagram routing errors
-# (diagonals / line-through-node / fan) are fed back to the model and fixed.
+# (diagonals / curves / line-through-node) are fed back to the model and fixed.
+# Fan warnings alone do not block.
 #
 # Self-locating: finds check-svg.py next to this script, so it works wherever
 # the skill is installed. Register it from settings.json with the absolute path
