@@ -2,7 +2,7 @@
 name: human-doc
 license: MIT
 description: |
-  Style for human-facing HTML documentation — briefs, architecture overviews, gap analyses, comparisons, ADR-style write-ups, pre/post-meeting reads, stakeholder memos. Single-file HTML, no JS, no external assets (renders standalone via file://, email, Slack). Use when the user asks for "a brief", "a document for the team", "write this up for stakeholders", "create an architecture review", "gap analysis", "comparison doc", "meeting handout", or any HTML doc meant to be shared with humans (not agents). Enforces the refined wiki CSS, h1+subtitle+meta+toc+anchored-h2+footnotes structure, tables over bullets, inline SVG for diagrams.
+  Style for human-facing HTML documentation — briefs, architecture overviews, gap analyses, comparisons, ADR-style write-ups, pre/post-meeting reads, stakeholder memos. Single-file HTML, no JS, no external assets (opens offline via file://, or sent as an attachment). Use when the user asks for "a brief", "a document for the team", "write this up for stakeholders", "create an architecture review", "gap analysis", "comparison doc", "meeting handout", or any HTML doc meant to be shared with humans (not agents). Enforces the refined wiki CSS, h1+subtitle+meta+toc+anchored-h2+footnotes structure, tables over bullets, inline SVG for diagrams.
 ---
 
 # Human-Facing Documentation Style
@@ -25,8 +25,8 @@ Trigger this skill whenever the user asks for any of:
 
 | Situation | Use instead |
 |---|---|
-| Agent-facing repo docs (AGENTS.md, CLAUDE.md, README.md) | `docs-style` skill (markdown, Jobs-to-Be-Done) |
-| Slide decks for browser presentation | `netcompany-html-presentation` skill |
+| Agent-facing repo docs (AGENTS.md, CLAUDE.md, README.md) | plain Markdown |
+| Slide decks for browser presentation | a slide-deck skill or tool |
 | Word / PowerPoint deliverables | `document-skills:docx` or `document-skills:pptx` |
 | PDF reports | `document-skills:pdf` |
 | Internal tooling / app UIs | regular web stack — not a single-file artifact |
@@ -34,7 +34,7 @@ Trigger this skill whenever the user asks for any of:
 ## Hard rules
 
 1. **Single self-contained file.** All CSS inlined in `<style>` block. No `<link rel="stylesheet">`. No external images. No external fonts.
-2. **No JavaScript.** Document must render the same offline, in email previewers, and over `file://`.
+2. **No JavaScript.** Document must work offline and over `file://`, and lose nothing in viewers that strip scripts.
 3. **Inline SVG only** for diagrams — never PNG/JPG references.
 4. **Always have a `meta` info bar** at the top — date, source, status. Lets the reader orient in 5 seconds.
 5. **Tables over bullet lists** for any data with 3+ fields (status, ownership, comparison rows).
@@ -221,7 +221,7 @@ Ready-to-adapt clean examples — copy from these rather than hand-rolling routi
 - `assets/svg-snippet.html` — vertical request chain + comb + no-line band.
 - `assets/svg-more-examples.html` — left-to-right pipeline, and layered tiers with a comb + no-line band.
 
-All three pass `check-svg.py`. Re-run it after you adapt them.
+All three diagrams in these two files pass `check-svg.py`. Re-run it after you adapt them.
 
 ### Optional: auto-validation hook
 To validate diagrams automatically on every write instead of relying on the agent to run the script, register `scripts/hook-check-svg.sh` as a `PostToolUse` hook on `Write|Edit`. It reads the hook payload on stdin, and only acts on HTML files that look like human-doc documents (they contain `class="subtitle"` and an inline `<svg>`) — so it never false-blocks an arbitrary SVG icon. On a routing error it returns a `block` decision feeding the report back for a fix; otherwise it's silent. The wrapper self-locates `check-svg.py` beside it, so use the absolute path to wherever you installed the skill:
